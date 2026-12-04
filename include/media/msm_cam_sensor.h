@@ -207,6 +207,24 @@ struct msm_actuator_cfg_data32 {
 	char actuator_name[32];
 };
 
+/* G0245D: pre-LeEco layout of msm_actuator_cfg_data32, i.e. exactly the
+ * struct CM13 / mm-camera 2.2.0 was compiled against (204 bytes).  Kept
+ * separately so the driver can recognise both ioctl encodings: the stock
+ * G0245D daemon derives _IOWR('V', 198, 204) = 0xc0cc56c6, the LeEco 2.11
+ * one _IOWR('V', 198, 236) = 0xc0ec56c6 because of the trailing
+ * actuator_name.  The leading 204 bytes are field-for-field identical. */
+struct msm_actuator_cfg_data32_legacy204 {
+	int cfgtype;
+	uint8_t is_af_supported;
+	union {
+		struct msm_actuator_move_params_t32 move;
+		struct msm_actuator_set_info_t32 set_info;
+		struct msm_actuator_get_info_t get_info;
+		struct msm_actuator_set_position_t setpos;
+		enum af_camera_name cam_name;
+	} cfg;
+};
+
 struct csiphy_cfg_data32 {
 	enum csiphy_cfg_type_t cfgtype;
 	union {
@@ -267,6 +285,13 @@ struct msm_flash_cfg_data_t32 {
 
 #define VIDIOC_MSM_ACTUATOR_CFG32 \
 	_IOWR('V', BASE_VIDIOC_PRIVATE + 6, struct msm_actuator_cfg_data32)
+
+/* Same command, but with the 204-byte payload the stock G0245D daemon
+ * uses.  Only the encoded size differs, so the driver handles both in
+ * msm_actuator_subdev_do_ioctl(). */
+#define VIDIOC_MSM_ACTUATOR_CFG32_LEGACY204 \
+	_IOWR('V', BASE_VIDIOC_PRIVATE + 6, \
+	      struct msm_actuator_cfg_data32_legacy204)
 
 #define VIDIOC_MSM_SENSOR_INIT_CFG32 \
 	_IOWR('V', BASE_VIDIOC_PRIVATE + 10, struct sensor_init_cfg_data32)
