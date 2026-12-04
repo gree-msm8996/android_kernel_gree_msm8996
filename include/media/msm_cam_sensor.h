@@ -196,6 +196,15 @@ struct msm_actuator_cfg_data32 {
 		struct msm_actuator_set_position_t setpos;
 		enum af_camera_name cam_name;
 	} cfg;
+	/* G0245D: the LeEco (LEGACY12, 3.18) sensor modules blob was built
+	 * against a struct that carries a trailing 32-byte actuator_name.
+	 * Without it VIDIOC_MSM_ACTUATOR_CFG32 encodes size 204 (0xC0CC56C6)
+	 * while the daemon issues 236 (0xC0EC56C6), so the cmd never matches
+	 * the driver's case and every actuator ioctl fails before reaching
+	 * the subdev (af_actuator_power_up: rc = -1 with zero kernel logs).
+	 * The first 204 bytes are field-for-field identical to this struct,
+	 * so the existing CFG32 translation code is unaffected. */
+	char actuator_name[32];
 };
 
 struct csiphy_cfg_data32 {
