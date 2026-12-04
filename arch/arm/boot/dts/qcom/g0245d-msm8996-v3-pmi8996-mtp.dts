@@ -48,3 +48,31 @@
 		};
 	};
 };
+
+/* pstore/ramoops: 1MB console+pmsg region at 0x92900000 (above the highest
+ * base reserved-memory end 0x91a00000, same slot the xiaomi msm8996 dtsi
+ * uses). Needed because the kernel has no QCOM_RAM_COPY/last_kmsg; first
+ * stage init failures (reboot-to-bootloader) are otherwise invisible.
+ * Region survives warm reboots, so: boot fail -> reboot to bootloader ->
+ * next successful boot reads /sys/fs/pstore/console-ramoops. */
+/ {
+	reserved-memory {
+		ramoops_mem: ramoops_mem@92900000 {
+			label = "ramoops_mem";
+			reg = <0x0 0x92900000 0x0 0x00100000>;
+		};
+	};
+};
+
+&soc {
+	ramoops {
+		compatible = "ramoops";
+		status = "ok";
+		memory-region = <&ramoops_mem>;
+
+		console-size = <0x0 0x00080000>;
+		pmsg-size    = <0x0 0x00040000>;
+		record-size  = <0x0 0x00008000>;
+		ftrace-size  = <0x0 0x00020000>;
+	};
+};
