@@ -88,3 +88,27 @@ config G0245D_TFA98XX
 	  lineage, adapted to the stock "nxp,tfa98xx" DT compatible.
 	  The baseline SND_SOC_TFA98XX driver uses "tfa,tfa98xx" and is
 	  deliberately left disabled to avoid duplicate global symbols.
+
+
+# ---------------------------------------------------------------------------
+# VINTF / framework compatibility-matrix stubs
+#
+# ACK deleted xt_qtaguid outright ("ANDROID: Remove xt_qtaguid module from new
+# kernels"): netd dropped it in Android 9 when traffic accounting moved to
+# eBPF. Android 11's framework compatibility matrix still lists
+# CONFIG_NETFILTER_XT_MATCH_QTAGUID=y as a hard kernel requirement for 4.4
+# kernels, so on a full-Treble build VintfObject.verifyWithoutAvb() returns
+# INCOMPATIBLE and the framework shows "There's an internal problem with your
+# device" on every boot. Declare the symbol again - it compiles nothing - so
+# /proc/config.gz matches the matrix; accounting stays on eBPF.
+# ---------------------------------------------------------------------------
+
+config NETFILTER_XT_MATCH_QTAGUID
+	bool "Legacy xt_qtaguid config stub (no code, VINTF only)"
+	depends on NETFILTER_XTABLES
+	default n
+	help
+	  Re-declares the CONFIG_NETFILTER_XT_MATCH_QTAGUID symbol that ACK
+	  removed together with the module itself, so that the framework
+	  compatibility matrix for 4.4 kernels can be satisfied. Selecting
+	  this option builds no code at all.
