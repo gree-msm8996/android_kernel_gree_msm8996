@@ -72,7 +72,20 @@
 		qcom,mdss-dsi-t-clk-post = <0x13>;
 		qcom,mdss-dsi-t-clk-pre = <0x2e>;
 		qcom,mdss-dsi-bl-min-level = <0x01>;
-		qcom,mdss-dsi-bl-max-level = <0x3b9>;
+		/*
+		 * The DCS backlight path in mdss_dsi_panel.c sends 0x51 with a
+		 * single parameter byte (DTYPE_DCS_WRITE1, led_pwm1[2]), so the
+		 * hardware level is 8-bit.  Keep bl-max-level at 255 so that no
+		 * level >= 256 is ever truncated (953 & 0xff wraps -> the panel
+		 * stepped through the whole range ~3.7 times while the sysfs
+		 * value looked monotonic).
+		 *
+		 * The userspace/HAL interface is 10-bit to match Flyme
+		 * (PowerManager.BRIGHTNESS_ON == 1023); mdss_fb converts
+		 * brightness 0..1023 -> DCS level 0..255 with rounding.
+		 */
+		qcom,mdss-dsi-bl-max-level = <0xff>;
+		qcom,mdss-brightness-max-level = <0x3ff>;
 		qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
 		qcom,mdss-dsi-dma-trigger = "trigger_sw";
 		qcom,mdss-dsi-mdp-trigger = "none";
