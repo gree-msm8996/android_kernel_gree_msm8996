@@ -20,6 +20,17 @@ config MACH_GREE_G0245D
 	  single-DSI FT8716 1080p video panel. Selects the G0245D DTB and
 	  leaves every other board DTB out of the build.
 
+config MACH_GREE_G0215D
+	bool "G0215D board"
+	depends on ARCH_MSM8996
+	select MACH_GREE
+	help
+	  Support for the Gree G0215D: MSM8996 v3 + PMI8996 MTP with a
+	  dual-DSI NT35597 command-mode panel, Atmel maXTouch touchscreen,
+	  Goodix GF816M fingerprint/keys, NXP PN547 NFC, Si4705 FM radio,
+	  TFA9890 speaker amp, Raon IR blaster and DRV2605 haptics. Selects
+	  the G0215D DTB and leaves every other board DTB out of the build.
+
 
 # ---------------------------------------------------------------------------
 # G0245D private peripherals

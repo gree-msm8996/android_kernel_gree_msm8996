@@ -52,10 +52,14 @@ dtb-$(CONFIG_MACH_XIAOMI_B7) += \
 	b7-msm8996-v3.0-pmi8996-mtp.dtb \
 	b7-msm8996pro-pmi8996-mtp.dtb
 else
-# G0245D: build only the board DTB. Conditional branch (same pattern as the
-# MACH_XIAOMI_MSM8996 branch above) keeps the upstream dtb-y list intact.
+# Gree boards: build only the selected board DTB. Conditional branches
+# (same pattern as the MACH_XIAOMI_MSM8996 branch above) keep the upstream
+# dtb-y list intact.
 ifeq ($(CONFIG_MACH_GREE_G0245D),y)
 dtb-$(CONFIG_MACH_GREE_G0245D) += g0245d-msm8996-v3-pmi8996-mtp.dtb
+else
+ifeq ($(CONFIG_MACH_GREE_G0215D),y)
+dtb-$(CONFIG_MACH_GREE_G0215D) += g0215d-msm8996-v3-pmi8996-mtp.dtb
 else
 dtb-$(CONFIG_ARCH_MSM8996) += msm8996-v2-pmi8994-cdp.dtb \
 	msm8996-v2-pmi8994-mtp.dtb \
@@ -174,6 +178,7 @@ dtb-$(CONFIG_ARCH_MSM8996) += msm8996-v2-pmi8994-cdp.dtb \
 	apq8096-v3-pmi8996-mdm9x55-slimbus-mtp.dtb \
 	apq8096-v3-pmi8996-dragonboard.dtb \
 	msm8996-auto-mizar.dtb
+endif # CONFIG_MACH_GREE_G0215D
 endif # CONFIG_MACH_GREE_G0245D
 endif
 endif
