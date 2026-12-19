@@ -9982,6 +9982,15 @@ static struct snd_soc_card *populate_snd_card_dailinks(struct device *dev)
 			msm8996_quat_mi2s_tfa98xx_dai_links[0].codec_dai_name =
 					"tfa98xx-aif-6-34";
 #endif
+			/* G0215D: let the board DTS name the TFA9890 codec and DAI
+			 * (i2c-6 0x34 on this board); absent properties leave the
+			 * defaults above untouched. */
+			of_property_read_string(dev->of_node,
+				"qcom,tfa98xx-codec-name",
+				&msm8996_quat_mi2s_tfa98xx_dai_links[0].codec_name);
+			of_property_read_string(dev->of_node,
+				"qcom,tfa98xx-codec-dai-name",
+				&msm8996_quat_mi2s_tfa98xx_dai_links[0].codec_dai_name);
 			memcpy(msm8996_tasha_dai_links + len_4,
 				msm8996_quat_mi2s_tfa98xx_dai_links,
 				sizeof(msm8996_quat_mi2s_tfa98xx_dai_links));
