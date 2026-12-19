@@ -265,7 +265,15 @@ static void mdss_dsi_panel_bklt_dcs(struct mdss_dsi_ctrl_pdata *ctrl, int level)
 	memset(&cmdreq, 0, sizeof(cmdreq));
 	cmdreq.cmds = &backlight_cmd;
 	cmdreq.cmds_cnt = 1;
-	cmdreq.flags = CMD_REQ_COMMIT | CMD_CLK_CTRL | CMD_REQ_DCS;
+	/*
+	 * CMD_REQ_DCS makes cmdlist_commit wait for the next TE while
+	 * cmd_mutex is held. A brightness drag then stalls every frame.
+	 * The caller waits for TE itself, outside that mutex.
+	 */
+	if (ctrl->panel_data.panel_info.type == MIPI_CMD_PANEL)
+		cmdreq.flags = CMD_REQ_COMMIT | CMD_CLK_CTRL;
+	else
+		cmdreq.flags = CMD_REQ_COMMIT | CMD_CLK_CTRL | CMD_REQ_DCS;
 	cmdreq.rlen = 0;
 	cmdreq.cb = NULL;
 
@@ -933,19 +941,19 @@ static void mdss_dsi_panel_bl_ctrl(struct mdss_panel_data *pdata,
 			break;
 		}
 		/*
-		 * DCS commands to update backlight are usually sent at
-		 * the same time to both the controllers. However, if
-		 * sync_wait is enabled, we need to ensure that the
-		 * dcs commands are first sent to the non-trigger
-		 * controller so that when the commands are triggered,
-		 * both controllers receive it at the same time.
+		 * Broadcast from the trigger fires the same packet on both
+		 * ports. A second send on the other port waits another TE.
 		 */
-		sctrl = mdss_dsi_get_other_ctrl(ctrl_pdata);
 		if (mdss_dsi_sync_wait_trigger(ctrl_pdata)) {
-			if (sctrl)
-				mdss_dsi_panel_bklt_dcs(sctrl, bl_level);
+			/* Broadcast from the trigger fires both ports at once. */
 			mdss_dsi_panel_bklt_dcs(ctrl_pdata, bl_level);
+			break;
+		}
+		sctrl = mdss_dsi_get_other_ctrl(ctrl_pdata);
+		if (sctrl && mdss_dsi_sync_wait_trigger(sctrl)) {
+			mdss_dsi_panel_bklt_dcs(sctrl, bl_level);
 		} else {
+			/* Non-broadcast panels keep the original direct send. */
 			mdss_dsi_panel_bklt_dcs(ctrl_pdata, bl_level);
 			if (sctrl)
 				mdss_dsi_panel_bklt_dcs(sctrl, bl_level);
@@ -2271,6 +2279,11 @@ static int mdss_dsi_parse_panel_features(struct device_node *np,
 	mdss_dsi_parse_dcs_cmds(np, &ctrl->lp_off_cmds,
 			"qcom,mdss-dsi-lp-mode-off", NULL);
 
+	if (!of_property_read_u32(np, "qcom,mdss-dsi-cmd-autorefresh",
+			&pinfo->cmd_autorefresh) &&
+			pinfo->cmd_autorefresh >= 6)
+		pinfo->cmd_autorefresh = 0;
+
 	return 0;
 }
 
@@ -2968,6 +2981,8 @@ static int mdss_panel_parse_dt(struct device_node *np,
 
 	pinfo->mipi.lp11_init = of_property_read_bool(np,
 					"qcom,mdss-dsi-lp11-init");
+	pinfo->cont_splash_disabled = of_property_read_bool(np,
+					"qcom,mdss-dsi-disable-cont-splash");
 	rc = of_property_read_u32(np, "qcom,mdss-dsi-init-delay-us", &tmp);
 	pinfo->mipi.init_delay = (!rc ? tmp : 0);
 
