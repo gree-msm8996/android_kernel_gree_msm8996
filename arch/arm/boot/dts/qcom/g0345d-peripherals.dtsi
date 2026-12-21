@@ -1,0 +1,463 @@
+/*
+ * Gree G0345D private peripheral nodes.
+ *
+ * Source: G0345D stock MTP DTB (work/g0345d_dtb_63.dtb ->
+ * work/g0345d_mtp_full.dts). Numeric stock phandles were resolved to the
+ * matching 4.4 labels. The board is close to G0215D/G0245D but has:
+ *   - Synaptics DSX touch at i2c 0x4b (instead of G0215D Atmel / G0245D FTS)
+ *   - Goodix GF816M fingerprint on BLSP1 QUP5 (SPI5, GPIO 51/121, power GPIO 148)
+ *   - Raon IR on BLSP2 QUP2 after the PN548, reset GPIO 11
+ *   - TUSB320 on BLSP1 QUP6 with the full stock analog switch GPIO set
+ *   - TFA98xx on i2c_6, GPIO 40 reset (GPIO 13 must remain CAMIF_MCLK0)
+ *   - PM8994 GPIO2 volume-up and GPIO4 "key_gree" (no Home key / button light)
+ */
+
+&i2c_12 {
+	/* The inherited 4.4 MTP dtsi declares a Synaptics DSX at 0x20. G0345D
+	 * uses the DSX-I2C controller at 0x4b; disable the MTP placeholder
+	 * and bind the real slave address.
+	 */
+	synaptics@20 {
+		status = "disabled";
+	};
+
+	synaptics@4b {
+		compatible = "synaptics,dsx-i2c";
+		reg = <0x4b>;
+		interrupt-parent = <&tlmm>;
+		interrupts = <125 0x2008>;
+		pinctrl-names = "pmx_ts_active", "pmx_ts_suspend";
+		pinctrl-0 = <&ts_active>;
+		pinctrl-1 = <&ts_suspend>;
+		synaptics,pwr-reg-name = "avdd";
+		synaptics,bus-reg-name = "vdd";
+		vdd-supply = <&pm8994_l14>;
+		avdd-supply = <&pm8994_l22>;
+		synaptics,display-coords = <0 0 1080 2160>;
+		synaptics,panel-coords = <0 0 1080 2160>;
+		synaptics,irq-gpio = <&tlmm 125 0x2008>;
+		synaptics,reset-gpio = <&tlmm 89 0>;
+		synaptics,irq-on-state = <0>;
+		synaptics,power-delay-ms = <200>;
+		synaptics,reset-delay-ms = <200>;
+		synaptics,reset-on-state = <0>;
+		synaptics,reset-active-ms = <20>;
+		synaptics,config-array-size = <1>;
+		config0 {
+			synaptics,fw-name = "synaptics/startup_fw_update.img";
+		};
+	};
+
+	/* G0345D does not have the G0245D Novatek panel. */
+	novatek@62 {
+		status = "disabled";
+	};
+};
+
+&i2c_6 {
+	tfa98xx@34 {
+		compatible = "nxp,tfa98xx", "tfa,tfa98xx";
+		reg = <0x34>;
+		reset-gpio = <&tlmm 40 0>;
+	};
+};
+
+&i2c_7 {
+	silabs4705@11 {
+		/* Stock Si4705 analog-rail enable, absent from the MTP node. */
+		silabs,ldoen-gpio = <&tlmm 14 0>;
+	};
+
+	tusb320@67 {
+		compatible = "my,tusb320";
+		reg = <0x67>;
+		avdd-supply = <&pm8994_l19>;
+		interrupt-parent = <&tlmm>;
+		interrupts = <123 0x2008>;
+		tusb320,irq-gpio = <&tlmm 123 0x2008>;
+		tusb320,select-gpio = <&tlmm 92 0>;
+		tusb320,enable-gpio = <&tlmm 47 0>;
+		tusb320,enable-analog-gpio = <&tlmm 77 0>;
+		tusb320,enable-digital-gpio = <&tlmm 76 0>;
+		tusb320,select_DA_mic_switch = <&tlmm 75 0>;
+		tusb320,selectCC1-analog-gpio = <&tlmm 74 0>;
+		tusb320,selectCC2-analog-gpio = <&tlmm 78 0>;
+	};
+};
+
+&i2c_8 {
+	/* Raon IR frames exceed the BLSP FIFO; DMA reports OVER_UNDER_RUN. */
+	qcom,disable-dma;
+
+	raon_remote_ctrl@50 {
+		compatible = "raon,remote-ctrl";
+		reg = <0x50>;
+		pinctrl-names = "raon_remote_default", "raon_remote_sleeps";
+		pinctrl-0 = <&g0345d_raon_default>;
+		pinctrl-1 = <&g0345d_raon_sleep>;
+		remote-ctrl,init-gpio = <&tlmm 126 0>;
+		remote-ctrl,reset-gpio = <&tlmm 11 0>;
+		remote-ctrl,en-gpio = <&tlmm 50 0>;
+	};
+
+	/* Stock PN548 eSE power enable is PM8994 GPIO 12. */
+	nq@28 {
+		qcom,nq-esepwr = <&pm8994_gpios 12 0x00>;
+	};
+};
+
+&pm8994_l17 {
+	regulator-min-microvolt = <2800000>;
+	regulator-max-microvolt = <3100000>;
+	qcom,init-voltage = <2850000>;
+};
+
+&soc {
+	/* Stock goodix,gpio_pwr is TLMM GPIO 148, active low. Model it as a
+	 * fixed regulator whose enable state drives GPIO low. The fixed
+	 * regulator binding on this 4.4 tree reads the singular "gpio" cell.
+	 */
+	g0345d_fp_vreg: regulator-fp-vdd {
+		compatible = "regulator-fixed";
+		regulator-name = "fp_vdd";
+		regulator-min-microvolt = <3000000>;
+		regulator-max-microvolt = <3000000>;
+		gpio = <&tlmm 148 0>;
+		regulator-boot-on;
+	};
+
+	/* BLSP1 QUP5 SPI controller at 0x7579000 carries the Goodix
+	 * fingerprint sensor. Stock runs the child at 1 MHz and leaves BAM
+	 * disabled; the 4.4 QUP driver needs the BLSP1 AHB/QUP5 app clocks.
+	 */
+	g0345d_spi5: spi@7579000 {
+		compatible = "qcom,spi-qup-v2";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		reg-names = "spi_physical", "spi_bam_physical";
+		reg = <0x07579000 0x600>, <0x07544000 0x2b000>;
+		interrupt-names = "spi_irq", "spi_bam_irq";
+		interrupts = <0 99 0>, <0 238 0>;
+		spi-max-frequency = <19200000>;
+		qcom,infinite-mode = <0>;
+		qcom,ver-reg-exists;
+		qcom,bam-consumer-pipe-index = <20>;
+		qcom,bam-producer-pipe-index = <21>;
+		qcom,master-id = <86>;
+		qcom,use-pinctrl;
+		pinctrl-names = "spi_default", "spi_sleep";
+		pinctrl-0 = <&g0345d_spi5_active>;
+		pinctrl-1 = <&g0345d_spi5_sleep>;
+		clock-names = "iface_clk", "core_clk";
+		clocks = <&clock_gcc clk_gcc_blsp1_ahb_clk>,
+			 <&clock_gcc clk_gcc_blsp1_qup5_spi_apps_clk>;
+		status = "ok";
+
+		goodix_touchfinger@0 {
+			compatible = "goodix,gf";
+			reg = <0x0>;
+			spi-max-frequency = <1000000>;
+			vdd-supply = <&g0345d_fp_vreg>;
+			pinctrl-names = "pmx_fp_active", "pmx_fp_suspend";
+			pinctrl-0 = <&g0345d_fp_active>;
+			pinctrl-1 = <&g0345d_fp_suspend>;
+			goodix,spi_irq_gpio = <&tlmm 121 0x2008>;
+			goodix,spi_reset_gpio = <&tlmm 51 0x00>;
+		};
+	};
+};
+
+&tlmm {
+	g0345d_spi5_pins {
+		g0345d_spi5_active: spi5_active {
+			mux {
+				pins = "gpio81", "gpio82", "gpio83", "gpio84";
+				function = "blsp_spi5";
+			};
+			config {
+				pins = "gpio81", "gpio82", "gpio83", "gpio84";
+				drive-strength = <6>;
+				bias-disable;
+			};
+		};
+
+		g0345d_spi5_sleep: spi5_sleep {
+			mux {
+				pins = "gpio81", "gpio82", "gpio83", "gpio84";
+				function = "blsp_spi5";
+			};
+			config {
+				pins = "gpio81", "gpio82", "gpio83", "gpio84";
+				drive-strength = <2>;
+				bias-disable;
+			};
+		};
+	};
+
+	g0345d_raon_pins {
+		g0345d_raon_default: raon_remote_default {
+			mux {
+				pins = "gpio126", "gpio50", "gpio11";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio126", "gpio50", "gpio11";
+				drive-strength = <8>;
+				bias-pull-up;
+			};
+		};
+
+		g0345d_raon_sleep: raon_remote_sleeps {
+			mux {
+				pins = "gpio126", "gpio50", "gpio11";
+				function = "gpio";
+			};
+			config {
+				pins = "gpio126", "gpio50", "gpio11";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+	};
+
+	g0345d_fp_pins {
+		g0345d_fp_active: pmx_fp_active {
+			mux {
+				pins = "gpio148", "gpio121", "gpio51";
+				function = "gpio";
+			};
+			pwr_config {
+				pins = "gpio148";
+				drive-strength = <2>;
+				bias-disable;
+				output-low;
+			};
+			reset_config {
+				pins = "gpio51";
+				drive-strength = <16>;
+				bias-pull-down;
+			};
+			irq_config {
+				pins = "gpio121";
+				drive-strength = <16>;
+				bias-disable;
+			};
+		};
+
+		g0345d_fp_suspend: pmx_fp_suspend {
+			mux {
+				pins = "gpio148", "gpio121", "gpio51";
+				function = "gpio";
+			};
+			pwr_config {
+				pins = "gpio148";
+				drive-strength = <2>;
+				bias-pull-up;
+			};
+			reset_config {
+				pins = "gpio51";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+			irq_config {
+				pins = "gpio121";
+				drive-strength = <2>;
+				bias-disable;
+			};
+		};
+	};
+};
+
+/* G0345D uses one TFA98xx on i2c_6 / quaternary MI2S, with no WSA881x. */
+&tlmm {
+	quat_mi2s_mclk {
+		quat_mi2s_mclk_sleep: quat_mi2s_mclk_sleep {
+			mux {
+				pins = "gpio57";
+				function = "qua_mi2s";
+			};
+			config {
+				pins = "gpio57";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+		quat_mi2s_mclk_active: quat_mi2s_mclk_active {
+			mux {
+				pins = "gpio57";
+				function = "qua_mi2s";
+			};
+			config {
+				pins = "gpio57";
+				drive-strength = <8>;
+				bias-disable;
+				output-high;
+			};
+		};
+	};
+
+	quat_mi2s_sd2 {
+		quat_mi2s_sd2_sleep: quat_mi2s_sd2_sleep {
+			mux {
+				pins = "gpio62";
+				function = "qua_mi2s";
+			};
+			config {
+				pins = "gpio62";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+		quat_mi2s_sd2_active: quat_mi2s_sd2_active {
+			mux {
+				pins = "gpio62";
+				function = "qua_mi2s";
+			};
+			config {
+				pins = "gpio62";
+				drive-strength = <8>;
+				bias-disable;
+				output-high;
+			};
+		};
+	};
+
+	quat_mi2s_sd3 {
+		quat_mi2s_sd3_sleep: quat_mi2s_sd3_sleep {
+			mux {
+				pins = "gpio52";
+				function = "qua_mi2s";
+			};
+			config {
+				pins = "gpio52";
+				drive-strength = <2>;
+				bias-pull-down;
+			};
+		};
+		quat_mi2s_sd3_active: quat_mi2s_sd3_active {
+			mux {
+				pins = "gpio52";
+				function = "qua_mi2s";
+			};
+			config {
+				pins = "gpio52";
+				drive-strength = <8>;
+				bias-disable;
+				output-high;
+			};
+		};
+	};
+};
+
+&dai_mi2s_quat {
+	qcom,msm-mi2s-rx-lines = <7>;
+	qcom,msm-mi2s-tx-lines = <8>;
+	qcom,msm-mi2s-slave = <0>;
+	qcom,msm-mi2s-ext-mclk = <0xbb8000>;
+	pinctrl-names = "default", "idle";
+	pinctrl-0 = <&quat_mi2s_active>, <&quat_mi2s_mclk_active>,
+			<&quat_mi2s_sd0_active>, <&quat_mi2s_sd1_active>,
+			<&quat_mi2s_sd2_active>, <&quat_mi2s_sd3_active>;
+	pinctrl-1 = <&quat_mi2s_sleep>, <&quat_mi2s_mclk_sleep>,
+			<&quat_mi2s_sd0_sleep>, <&quat_mi2s_sd1_sleep>,
+			<&quat_mi2s_sd2_sleep>, <&quat_mi2s_sd3_sleep>;
+};
+
+&soc {
+	dai_mi2s_prim: qcom,msm-dai-q6-mi2s-prim {
+		compatible = "qcom,msm-dai-q6-mi2s";
+		qcom,msm-dai-q6-mi2s-dev-id = <0>;
+		qcom,msm-mi2s-rx-lines = <1>;
+		qcom,msm-mi2s-tx-lines = <2>;
+		qcom,msm-mi2s-slave = <0>;
+		qcom,msm-mi2s-ext-mclk = <0>;
+	};
+};
+
+&soc {
+	sound-9335 {
+		qcom,wsa-max-devs = <0>;
+		qcom,tfa98xx-codec-name = "tfa98xx.6-0034";
+		qcom,tfa98xx-codec-dai-name = "tfa98xx-aif-6-34";
+		/delete-property/ qcom,tdm-audio-intf;
+		/delete-property/ qcom,hdmi-audio-rx;
+		qcom,msm-mbhc-hphl-swh = <1>;
+		qcom,msm-mbhc-gnd-swh = <0>;
+		qcom,audio-routing =
+			"AIF4 VI", "MCLK",
+			"RX_BIAS", "MCLK",
+			"MADINPUT", "MCLK",
+			"hifi amp", "LINEOUT1",
+			"hifi amp", "LINEOUT2",
+			"AMIC2", "MIC BIAS2",
+			"MIC BIAS2", "Headset Mic",
+			"AMIC3", "MIC BIAS2",
+			"MIC BIAS2", "ANCRight Headset Mic",
+			"AMIC4", "MIC BIAS2",
+			"MIC BIAS2", "ANCLeft Headset Mic",
+			"AMIC5", "MIC BIAS4",
+			"MIC BIAS4", "Handset Mic",
+			"AMIC6", "MIC BIAS4",
+			"MIC BIAS4", "Secordary Mic",
+			"DMIC0", "MIC BIAS1",
+			"MIC BIAS1", "Digital Mic0",
+			"DMIC1", "MIC BIAS1",
+			"MIC BIAS1", "Digital Mic1",
+			"DMIC2", "MIC BIAS3",
+			"MIC BIAS3", "Digital Mic2",
+			"DMIC3", "MIC BIAS3",
+			"MIC BIAS3", "Digital Mic3",
+			"DMIC4", "MIC BIAS4",
+			"MIC BIAS4", "Digital Mic4",
+			"DMIC5", "MIC BIAS4",
+			"MIC BIAS4", "Digital Mic5",
+			"SpkrLeft IN", "SPK1 OUT",
+			"SpkrRight IN", "SPK2 OUT";
+		asoc-cpu = <&dai_pri_auxpcm>, <&dai_sec_auxpcm>, <&dai_hdmi>, <&dai_mi2s>,
+				<&dai_mi2s_sec>,
+				<&sb_0_rx>, <&sb_0_tx>, <&sb_1_rx>, <&sb_1_tx>,
+				<&sb_2_rx>, <&sb_2_tx>, <&sb_3_rx>, <&sb_3_tx>,
+				<&sb_4_rx>, <&sb_4_tx>, <&sb_5_tx>, <&afe_pcm_rx>,
+				<&afe_pcm_tx>, <&afe_proxy_rx>, <&afe_proxy_tx>,
+				<&incall_record_rx>, <&incall_record_tx>,
+				<&incall_music_rx>, <&incall_music2_rx>,
+				<&sb_5_rx>, <&sb_6_rx>,
+				<&usb_audio_rx>, <&usb_audio_tx>,
+				<&dai_mi2s_prim>, <&dai_mi2s_quat>;
+		asoc-cpu-names = "msm-dai-q6-auxpcm.1", "msm-dai-q6-auxpcm.2",
+				"msm-dai-q6-hdmi.8", "msm-dai-q6-mi2s.2",
+				"msm-dai-q6-mi2s.1",
+				"msm-dai-q6-dev.16384", "msm-dai-q6-dev.16385",
+				"msm-dai-q6-dev.16386", "msm-dai-q6-dev.16387",
+				"msm-dai-q6-dev.16388", "msm-dai-q6-dev.16389",
+				"msm-dai-q6-dev.16390", "msm-dai-q6-dev.16391",
+				"msm-dai-q6-dev.16392", "msm-dai-q6-dev.16393",
+				"msm-dai-q6-dev.16395", "msm-dai-q6-dev.224",
+				"msm-dai-q6-dev.225", "msm-dai-q6-dev.241",
+				"msm-dai-q6-dev.240", "msm-dai-q6-dev.32771",
+				"msm-dai-q6-dev.32772", "msm-dai-q6-dev.32773",
+				"msm-dai-q6-dev.32770", "msm-dai-q6-dev.16394",
+				"msm-dai-q6-dev.16396",
+				"msm-dai-q6-dev.28672", "msm-dai-q6-dev.28673",
+				"msm-dai-q6-mi2s.0", "msm-dai-q6-mi2s.3";
+	};
+};
+
+/* Stock keys: volume-up on PM8994 GPIO2 and key_gree on GPIO4. There is
+ * no PM8994 GPIO5 Home key and no button-backlight in stock G0345D.
+ */
+&soc {
+	gpio_keys {
+		/delete-node/ cam_focus;
+
+		cam_snapshot {
+			/delete-property/ linux,code;
+			label = "key_gree";
+			gpios = <&pm8994_gpios 4 0x1>;
+			linux,input-type = <1>;
+			linux,code = <59>;
+			gpio-key,wakeup;
+			debounce-interval = <15>;
+		};
+	};
+};

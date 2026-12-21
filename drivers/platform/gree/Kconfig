@@ -31,6 +31,18 @@ config MACH_GREE_G0215D
 	  TFA9890 speaker amp, Raon IR blaster and DRV2605 haptics. Selects
 	  the G0215D DTB and leaves every other board DTB out of the build.
 
+config MACH_GREE_G0345D
+	bool "G0345D board"
+	depends on ARCH_MSM8996
+	select MACH_GREE
+	help
+	  Support for the Gree G0345D: MSM8996 v3 + PMI8996 MTP with a
+	  1080x2160 video-mode panel (FT8716/Xinli), Synaptics DSX-I2C
+	  touchscreen, Goodix GF816M fingerprint/keys, NXP PN548 NFC,
+	  Si4705 FM radio, TFA98xx speaker amp, Raon IR blaster, TUSB320
+	  Type-C and a triple camera (IMX362/S5K4E8/IMX268). Selects the
+	  G0345D DTB and leaves every other board DTB out of the build.
+
 
 # ---------------------------------------------------------------------------
 # G0245D private peripherals

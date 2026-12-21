@@ -1,0 +1,107 @@
+/*
+ * Gree G0345D: MSM8996 v3 + PMI8996 MTP, single-DSI 1080x2160 video panel.
+ *
+ * Board IDs match the G0345D bootloader selection table (shared with
+ * G0215D/G0245D donor dtsi): board-id <8 0>, PMI8996 MTP. Both FT8716 and
+ * Xinli panels from the stock MTP DTB are declared; FT8716 is the default
+ * because the bootloader-selected stock DTB names that node first and both
+ * identify as "ft8716 1080p video mode dsi panel".
+ */
+
+/dts-v1/;
+
+#include "msm8996-v3.dtsi"
+#include "msm-pmi8996.dtsi"
+#include "msm8996-mtp.dtsi"
+#include "dsi-panel-g0345d-1080p-2160-video.dtsi"
+#include "g0345d-peripherals.dtsi"
+#include "g0345d-camera-sensor.dtsi"
+
+/ {
+	model = "Gree G0345D MSM8996 v3 + PMI8996";
+	compatible = "qcom,msm8996-mtp", "qcom,msm8996", "qcom,mtp";
+	qcom,board-id = <8 0>;
+};
+
+&mdss_dsi0 {
+	qcom,dsi-pref-prim-pan = <&dsi_g0345d_ft8716_1080p_2160_video>;
+};
+
+&mdss_dsi1 {
+	qcom,dsi-pref-prim-pan = <&dsi_g0345d_ft8716_1080p_2160_video>;
+};
+
+/* Panel and touch share PM8994 L14/L22. Reduce L14's disable load so the
+ * touch controller is not starved while the display is on (same fix as
+ * G0215D).
+ */
+&dsi_panel_pwr_supply {
+	qcom,panel-supply-entry@0 {
+		qcom,supply-disable-load = <62000>;
+	};
+};
+
+&firmware {
+	android {
+		fstab {
+			status = "disabled";
+		};
+	};
+};
+
+&mtp_batterydata {
+	qcom,batt-id-range-pct = <15>;
+	/delete-node/ qcom,itech-3000mah;
+        qcom,gree_g0335d_3230mah_averaged {
+            qcom,max-voltage-uv = <0x432380>;
+            qcom,nom-batt-capacity-mah = <0xC9E>;
+            qcom,batt-id-kohm = <0xC8>;
+            qcom,battery-beta = <0xD34>;
+            qcom,battery-type = "gree_g0335d_3230mah_averaged";
+            qcom,chg-rslow-comp-c1 = <0x3D683A>;
+            qcom,chg-rslow-comp-c2 = <0x73F1BE>;
+            qcom,chg-rs-to-rslow = <0xEAA91>;
+            qcom,chg-rslow-comp-thr = <0xBB>;
+            qcom,checksum = <0xAB1D>;
+            qcom,gui-version = "PMI8996GUI - 1.1.0.4";
+            qcom,fg-profile-data = <0xD483327C 0x7980E475 0x6183656F 0x10893794 0x2882B299 0x8BBCE5C8 0x5610E483 0x297C3380 0xEE745883 0x10620781 0x9C8D5182 0x7C99ABBC 0x5BC9540E 0x570DCD59 0x14708BFD 0x6D34A447 0x2420000 0xDE475940 0xFD160000 0x0 0x0 0xB170246B 0xC27CAC89 0x8B7CE571 0xC2753572 0xCA75A26A 0xC961E2A3 0x261F60AF 0x5DA0710C 0x2800FF36 0xF0113003 0xC>;
+        };
+        qcom,G0335Dscud_3220mAh_averaged_MasterSlave {
+            qcom,max-voltage-uv = <0x432380>;
+            qcom,fg-cc-cv-threshold-mv = <0x1126>;
+            qcom,nom-batt-capacity-mah = <0xC94>;
+            qcom,batt-id-kohm = <0x12C>;
+            qcom,battery-beta = <0xD34>;
+            qcom,battery-type = "G0335Dscud_3220mAh_averaged_MasterSlave";
+            qcom,chg-rslow-comp-c1 = <0x2C8991>;
+            qcom,chg-rslow-comp-c2 = <0x3A122D>;
+            qcom,chg-rs-to-rslow = <0xFC290>;
+            qcom,chg-rslow-comp-thr = <0x9D>;
+            qcom,checksum = <0x2F76>;
+            qcom,gui-version = "PMI8996GUI - 1.1.0.4";
+            qcom,fg-profile-data = <0xEC831B7D 0x43816D77 0x3783B373 0x3784D480 0xE08125A0 0x9C45ED1 0x79100388 0xE27DF981 0x8B7C2B83 0x897A8C8C 0xF5881D82 0x689BCABF 0xB1D1690E 0xCD0C4B59 0x14708BFD 0x8544553F 0xFE420000 0xD34C9F40 0x5F380000 0x0 0x0 0xD8700170 0x9C700889 0x7A759B6A 0xFA64EB73 0x9E6E0163 0x796D96A8 0x205C6824 0x66A0710C 0x2800FF36 0xF0113003 0xC>;
+        };
+};
+
+/* pstore/ramoops: same 1MB slot as G0245D/G0215D for first-stage failures. */
+/ {
+	reserved-memory {
+		ramoops_mem: ramoops_mem@92900000 {
+			label = "ramoops_mem";
+			reg = <0x0 0x92900000 0x0 0x00100000>;
+		};
+	};
+};
+
+&soc {
+	ramoops {
+		compatible = "ramoops";
+		status = "ok";
+		memory-region = <&ramoops_mem>;
+
+		console-size = <0x0 0x00080000>;
+		pmsg-size    = <0x0 0x00040000>;
+		record-size  = <0x0 0x00008000>;
+		ftrace-size  = <0x0 0x00020000>;
+	};
+};
