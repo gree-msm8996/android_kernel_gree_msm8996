@@ -132,6 +132,13 @@ struct ispif_cfg_data_ext_32 {
 
 #define VIDIOC_MSM_ISPIF_CFG_EXT_COMPAT \
 	_IOWR('V', BASE_VIDIOC_PRIVATE+1, struct ispif_cfg_data_ext_32)
+
+/* Legacy GREE/stock mm-qcamera-daemon ISPIF_CFG2 payload: ends after pack_cfg. */
+struct msm_ispif_param_data_ext_legacy556 {
+	uint32_t num;
+	struct msm_ispif_params_entry entries[MAX_PARAM_ENTRIES];
+	struct msm_ispif_pack_cfg pack_cfg[CID_MAX];
+};
 #endif
 
 static void msm_ispif_get_pack_mask_from_cfg(
@@ -259,8 +266,9 @@ static long msm_ispif_cmd_ext(struct v4l2_subdev *sd,
 		pcdata.size = pcdata64->size;
 		pcdata.data = pcdata64->data;
 	}
-	if (pcdata.size != sizeof(struct msm_ispif_param_data_ext)) {
-		pr_err("%s: payload size mismatch\n", __func__);
+	if (pcdata.size != sizeof(struct msm_ispif_param_data_ext) &&
+	    pcdata.size != sizeof(struct msm_ispif_param_data_ext_legacy556)) {
+		pr_err("%s: payload size mismatch %u\n", __func__, pcdata.size);
 		return -EINVAL;
 	}
 

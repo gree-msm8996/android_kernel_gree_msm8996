@@ -64,8 +64,7 @@
 
 &i2c_7 {
 	silabs4705@11 {
-		/* Stock Si4705 analog-rail enable, absent from the MTP node. */
-		silabs,ldoen-gpio = <&tlmm 14 0>;
+		/* GPIO14 is CAMIF_MCLK2 on G0345D; do not claim it for FM. */
 	};
 
 	tusb320@67 {
@@ -164,6 +163,24 @@
 			goodix,spi_irq_gpio = <&tlmm 121 0x2008>;
 			goodix,spi_reset_gpio = <&tlmm 51 0x00>;
 		};
+	};
+};
+
+&cci {
+	/* Stock G0345D enables CCI SCL clock stretching (sensor/OIS may hold SCL). */
+	qcom,i2c_standard_mode {
+		qcom,hw-scl-stretch-en = <1>;
+	};
+	qcom,i2c_fast_mode {
+		qcom,hw-scl-stretch-en = <1>;
+	};
+	qcom,i2c_custom_mode {
+		qcom,hw-scl-stretch-en = <1>;
+	};
+	qcom,i2c_fast_plus_mode {
+		qcom,hw-scl-stretch-en = <1>;
+		qcom,hw-thigh = <38>;
+		qcom,hw-tlow = <56>;
 	};
 };
 
@@ -459,5 +476,48 @@
 			gpio-key,wakeup;
 			debounce-interval = <15>;
 		};
+	};
+};
+/* G0345D routes the speaker I2S clock (audio-ref-clk) on GPIO133 as in the
+ * stock DTB. The shared msm8996 pinctrl used GPIO69, which on G0345D is the
+ * front camera AF_PWDM GPIO; claiming it in audio_ext_clk probe blocked the
+ * camera CCI pin request during boot. */
+&spkr_i2s_clk_sleep {
+	mux {
+		pins = "gpio133";
+		function = "spkr_i2s";
+	};
+	config {
+		pins = "gpio133";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+};
+
+&spkr_i2s_clk_active {
+	mux {
+		pins = "gpio133";
+		function = "spkr_i2s";
+	};
+	config {
+		pins = "gpio133";
+		drive-strength = <8>;
+		bias-disable;
+	};
+};
+
+/* G0345D stock leaves the quaternary TDM nodes without pinmux (the pins are
+ * owned by the quaternary MI2S interface); the generic MTP pinctrl would
+ * otherwise claim GPIO58/60 at boot and conflict with dai_mi2s_quat. */
+&soc {
+	qcom,msm-dai-tdm-quat-rx {
+		/delete-property/ pinctrl-names;
+		/delete-property/ pinctrl-0;
+		/delete-property/ pinctrl-1;
+	};
+	qcom,msm-dai-tdm-quat-tx {
+		/delete-property/ pinctrl-names;
+		/delete-property/ pinctrl-0;
+		/delete-property/ pinctrl-1;
 	};
 };

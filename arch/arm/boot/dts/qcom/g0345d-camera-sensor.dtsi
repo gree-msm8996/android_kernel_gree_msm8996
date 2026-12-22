@@ -251,6 +251,8 @@
 		cell-index = <0>;
 		reg = <0>;
 		compatible = "qcom,eeprom";
+		qcom,vdd-cx-supply = <&pm8994_s1_corner>;
+		qcom,vdd-cx-name = "qcom,vdd-cx";
 		qcom,slave-addr = <0xA0>;
 		qcom,cci-master = <0>;
 		cam_vdig-supply = <&pm8994_l27>;
@@ -285,6 +287,8 @@
 		cell-index = <1>;
 		reg = <1>;
 		compatible = "qcom,eeprom";
+		qcom,vdd-cx-supply = <&pm8994_s1_corner>;
+		qcom,vdd-cx-name = "qcom,vdd-cx";
 		qcom,slave-addr = <0xA2>;
 		qcom,cci-master = <1>;
 		cam_vdig-supply = <&pm8994_l27>;
@@ -326,6 +330,8 @@
 		cell-index = <2>;
 		reg = <2>;
 		compatible = "qcom,eeprom";
+		qcom,vdd-cx-supply = <&pm8994_s1_corner>;
+		qcom,vdd-cx-name = "qcom,vdd-cx";
 		qcom,cci-master = <1>;
 		cam_vana-supply = <&pm8994_l17>;
 		qcom,cam-vreg-name = "cam_vana";
@@ -363,13 +369,15 @@
 	qcom,camera@0 {
 		cell-index = <0>;
 		compatible = "qcom,camera";
+		qcom,vdd-cx-supply = <&pm8994_s1_corner>;
+		qcom,vdd-cx-name = "qcom,vdd-cx";
 		reg = <0>;
 		qcom,csiphy-sd-index = <2>;
 		qcom,csid-sd-index = <2>;
 		qcom,mount-angle = <90>;
 		qcom,led-flash-src = <&led_flash0>;
-		qcom,actuator-src = <&actuator0>;
-		qcom,ois-src = <&ois0>;
+		/* qcom,actuator-src omitted to isolate CCI hang */
+		/* qcom,ois-src omitted until the OIS CCI init path is fixed */
 		qcom,eeprom-src = <&eeprom0>;
 		cam_vdig-supply = <&pm8994_l27>;
 		cam_vio-supply = <&pm8994_lvs1>;
@@ -406,6 +414,8 @@
 	qcom,camera@1 {
 		cell-index = <1>;
 		compatible = "qcom,camera";
+		qcom,vdd-cx-supply = <&pm8994_s1_corner>;
+		qcom,vdd-cx-name = "qcom,vdd-cx";
 		reg = <1>;
 		qcom,csiphy-sd-index = <0>;
 		qcom,csid-sd-index = <0>;
@@ -453,6 +463,8 @@
 	qcom,camera@2 {
 		cell-index = <2>;
 		compatible = "qcom,camera";
+		qcom,vdd-cx-supply = <&pm8994_s1_corner>;
+		qcom,vdd-cx-name = "qcom,vdd-cx";
 		reg = <2>;
 		qcom,csiphy-sd-index = <1>;
 		qcom,csid-sd-index = <1>;

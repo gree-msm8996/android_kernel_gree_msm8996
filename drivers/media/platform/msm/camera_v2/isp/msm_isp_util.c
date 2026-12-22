@@ -966,6 +966,7 @@ static long msm_isp_ioctl_unlocked(struct v4l2_subdev *sd,
 		mutex_unlock(&vfe_dev->core_mutex);
 		break;
 	case VIDIOC_MSM_ISP_AHB_CLK_CFG:
+	case _IOWR('V', 0xdc, struct msm_isp_ahb_clk_cfg): /* stock GREE daemon AHB_CLK_CFG (nr 0xdc) */
 		mutex_lock(&vfe_dev->core_mutex);
 		if (vfe_dev->hw_info->vfe_ops.core_ops.ahb_clk_cfg)
 			rc = vfe_dev->hw_info->vfe_ops.core_ops.
