@@ -83,6 +83,52 @@
         };
 };
 
+/* Battery/charger policy from the G0345D stock DTB.  The generic MTP
+ * values leave qcom,charge-unknown-battery unset; when the fuel-gauge
+ * profile is not yet matched the charger then suspends charging and the
+ * battery stays in Discharging state even on USB power.
+ */
+&pmi8994_charger {
+	qcom,float-voltage-comp = <0x0b>;
+	qcom,charging-timeout-mins = <0>;
+	qcom,precharging-timeout-mins = <0>;
+	qcom,iterm-ma = <0x96>;
+	qcom,fastchg-current-ma = <0xaf0>;
+	qcom,float-voltage-mv = <0x1130>;
+	qcom,resume-delta-mv = <0x28>;
+	qcom,chg-inhibit-fg;
+	qcom,charge-unknown-battery;
+	qcom,dc-psy-type = "Wipower";
+	qcom,dc-psy-ma = <0x5dc>;
+	qcom,thermal-mitigation = <0x640 0x352 0x258 0>;
+	qcom,autoadjust-vfloat;
+	qcom,force-aicl-rerun;
+	qcom,aicl-rerun-period-s = <0xb4>;
+	qcom,dcin-vadc = <&pmi8994_vadc>;
+	qcom,wipower-default-ilim-map = <0x3d0900 0x1312d00 0x226 0x2bc 0x12c>;
+	qcom,wipower-pt-ilim-map = <0x3d0900 0x6cf2a0 0x226 0x2bc 0x12c
+		0x6cf2a0 0x7c34e0 0x226 0x2bc 0x12c
+		0x7c34e0 0x8b7720 0x1f4 0x2bc 0x12c
+		0x8b7720 0x97d330 0x1f4 0x2bc 0x12c>;
+	qcom,wipower-div2-ilim-map = <0x3d0900 0x498c20 0x226 0x2bc 0x12c
+		0x498c20 0x58ce60 0x226 0x2bc 0x12c
+		0x58ce60 0x6810a0 0x226 0x28a 0x28a
+		0x6810a0 0x7752e0 0x226 0x2bc 0x258
+		0x7752e0 0x81b320 0x226 0x2bc 0x226>;
+};
+
+&pmi8994_fg {
+	qcom,resume-soc = <0x63>;
+	qcom,fg-iterm-ma = <0xe1>;
+	qcom,fg-chg-iterm-ma = <0x64>;
+	qcom,thermal-coefficients = [c8 86 c1 50 d3 37];
+	qcom,cycle-counter-en;
+	qcom,capacity-learning-on;
+	qcom,hold-soc-while-full;
+	qcom,fg-cc-cv-threshold-mv = <0x10fe>;
+	qcom,capacity-learning-feedback;
+};
+
 /* pstore/ramoops: same 1MB slot as G0245D/G0215D for first-stage failures. */
 / {
 	reserved-memory {
