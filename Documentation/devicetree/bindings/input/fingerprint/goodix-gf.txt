@@ -16,6 +16,10 @@ Required properties:
 - goodix,buffer-size: maximum frame size in bytes
 - goodix,spi-max-speed: driver SPI ceiling in Hz
 - goodix,spi-speed-probe/read/write/transfer: operation speeds in Hz
+- goodix,spi-mode: SPI mode number
+- goodix,spi-bits-per-word: SPI word width
+- goodix,spi-delay-us: delay between SPI phases in microseconds
+- goodix,cmd-write, goodix,cmd-read: sensor transport command bytes
 - goodix,reg-irq-status, goodix,reg-fifo, goodix,reg-mode:
   sensor register addresses used by the transport
 - goodix,reg-chip-id, goodix,reg-version: identification register addresses

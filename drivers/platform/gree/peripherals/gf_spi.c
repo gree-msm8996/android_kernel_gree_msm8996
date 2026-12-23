@@ -105,9 +105,6 @@ struct gf_ioc_nav {
 #define GF_CHRDEV_NAME		"goodix"
 #define GF_CLASS_NAME		"goodix-spi"
 #define GF_DEVICE_NAME		"goodix_fp"
-#define GF_CMD_WRITE		0xF0
-#define GF_CMD_READ		0xF1
-
 /* Hardware parameters are supplied by the board DT.  This driver contains
  * only the Goodix transport and userspace ABI, so another board can select
  * the same driver with a different DT profile. */
@@ -119,6 +116,8 @@ struct gf_ioc_nav {
 struct gf_hw_config {
 	u32 buffer_size, spi_max_speed;
 	u32 speed_probe, speed_read, speed_write, speed_transfer;
+	u32 spi_mode, bits_per_word, transfer_delay_us;
+	u32 cmd_write, cmd_read;
 	u32 reg_irq_status, reg_fifo, reg_mode, reg_chip_id, reg_version;
 	u32 expected_chip_id, version_length;
 	u32 reset_high_us, reset_low_us, reset_settle_us, probe_delay_ms;
@@ -174,23 +173,23 @@ static DECLARE_WAIT_QUEUE_HEAD(gf_waitq);
 /* ------------------------------------------------------------------ */
 
 /*
- * gf_spi_setup(): stock writes spi->mode = 0 (SPI_MODE_0),
- * spi->max_speed_hz = speed, spi->bits_per_word = 8, then spi_setup().
+ * gf_spi_setup(): apply the profile's SPI mode and word width together with
+ * the requested operation speed.
  */
 static void gf_spi_setup(struct gf_dev *gdev, u32 speed)
 {
-	gdev->spi->mode = SPI_MODE_0;
+	gdev->spi->mode = gdev->cfg.spi_mode;
 	gdev->spi->max_speed_hz = speed;
-	gdev->spi->bits_per_word = 8;
+	gdev->spi->bits_per_word = gdev->cfg.bits_per_word;
 	spi_setup(gdev->spi);
 }
 
 /*
  * Read frame, recovered from gf_spi_read_bytes():
  *
- *   transfer 1 (tx only, 3 bytes): [0xF0, addr>>8, addr & 0xff]
+ *   transfer 1 (tx only, 3 bytes): [cmd_write, addr>>8, addr & 0xff]
  *   transfer 2 (full duplex, len+1 bytes starting at buf+4):
- *       MOSI  [0xF1, 0 ...]      MISO [dummy, data0 ... dataN]
+ *       MOSI  [cmd_read, 0 ...]   MISO [dummy, data0 ... dataN]
  *
  * The vendor driver issues two *separate* SPI transactions (the first via
  * spi_sync, the second via spi_async + wait_for_completion), so chip select
@@ -206,28 +205,28 @@ static int gf_spi_read_bytes(struct gf_dev *gdev, u16 addr, u32 len, u8 *buf)
 	if (!buf || len + 5 > (gdev->cfg.buffer_size + 5))
 		return -EINVAL;
 
-	buf[0] = GF_CMD_WRITE;
+	buf[0] = gdev->cfg.cmd_write;
 	buf[1] = addr >> 8;
 	buf[2] = addr & 0xff;
 
 	memset(&xfer, 0, sizeof(xfer));
 	xfer.tx_buf = buf;
 	xfer.len = 3;
-	xfer.bits_per_word = 8;
-	xfer.delay_usecs = 5;
+	xfer.bits_per_word = gdev->cfg.bits_per_word;
+	xfer.delay_usecs = gdev->cfg.transfer_delay_us;
 	spi_message_init(&msg);
 	spi_message_add_tail(&xfer, &msg);
 	ret = spi_sync(gdev->spi, &msg);
 	if (ret)
 		return ret;
 
-	buf[4] = GF_CMD_READ;
+	buf[4] = gdev->cfg.cmd_read;
 	memset(&xfer, 0, sizeof(xfer));
 	xfer.tx_buf = buf + 4;
 	xfer.rx_buf = buf + 4;
 	xfer.len = len + 1;
-	xfer.bits_per_word = 8;
-	xfer.delay_usecs = 5;
+	xfer.bits_per_word = gdev->cfg.bits_per_word;
+	xfer.delay_usecs = gdev->cfg.transfer_delay_us;
 	spi_message_init(&msg);
 	spi_message_add_tail(&xfer, &msg);
 	ret = spi_sync(gdev->spi, &msg);
@@ -247,15 +246,15 @@ static int gf_spi_write_bytes(struct gf_dev *gdev, u16 addr, u32 len, u8 *buf)
 	if (!buf || len + 3 > (gdev->cfg.buffer_size + 5))
 		return -EINVAL;
 
-	buf[0] = GF_CMD_WRITE;
+	buf[0] = gdev->cfg.cmd_write;
 	buf[1] = addr >> 8;
 	buf[2] = addr & 0xff;
 
 	memset(&xfer, 0, sizeof(xfer));
 	xfer.tx_buf = buf;
 	xfer.len = len + 3;
-	xfer.bits_per_word = 8;
-	xfer.delay_usecs = 5;
+	xfer.bits_per_word = gdev->cfg.bits_per_word;
+	xfer.delay_usecs = gdev->cfg.transfer_delay_us;
 	spi_message_init(&msg);
 	spi_message_add_tail(&xfer, &msg);
 	ret = spi_sync(gdev->spi, &msg);
@@ -454,7 +453,7 @@ static long gf_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		mutex_lock(&gdev->buf_lock);
 		gf_spi_setup(gdev, gdev->cfg.speed_transfer);
 
-		if (tr.cmd == GF_CMD_READ) {
+		if (tr.cmd == gdev->cfg.cmd_read) {
 			ret = gf_spi_read_bytes(gdev, tr.addr, tr.len,
 						gdev->buffer);
 			if (ret > 0) {
@@ -462,7 +461,7 @@ static long gf_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 						 tr.len))
 					ret = -EFAULT;
 			}
-		} else if (tr.cmd == GF_CMD_WRITE) {
+		} else if (tr.cmd == gdev->cfg.cmd_write) {
 			ubuf = tr.buf;
 			if (get_user(mode, ubuf)) {
 				mutex_unlock(&gdev->buf_lock);
@@ -732,6 +731,11 @@ static int gf_parse_dt(struct gf_dev *gdev)
 			{ "goodix,spi-speed-read", &gdev->cfg.speed_read },
 			{ "goodix,spi-speed-write", &gdev->cfg.speed_write },
 			{ "goodix,spi-speed-transfer", &gdev->cfg.speed_transfer },
+			{ "goodix,spi-mode", &gdev->cfg.spi_mode },
+			{ "goodix,spi-bits-per-word", &gdev->cfg.bits_per_word },
+			{ "goodix,spi-delay-us", &gdev->cfg.transfer_delay_us },
+			{ "goodix,cmd-write", &gdev->cfg.cmd_write },
+			{ "goodix,cmd-read", &gdev->cfg.cmd_read },
 			{ "goodix,reg-irq-status", &gdev->cfg.reg_irq_status },
 			{ "goodix,reg-fifo", &gdev->cfg.reg_fifo },
 			{ "goodix,reg-mode", &gdev->cfg.reg_mode },
@@ -782,7 +786,9 @@ static int gf_parse_dt(struct gf_dev *gdev)
 		return ret;
 	}
 	if (!gdev->cfg.buffer_size || gdev->cfg.version_length > 32 ||
-	    !gdev->cfg.spi_max_speed || !gdev->cfg.vdd_min_uv ||
+	    !gdev->cfg.spi_max_speed || !gdev->cfg.bits_per_word ||
+	    gdev->cfg.bits_per_word > 32 || gdev->cfg.cmd_write > 0xff ||
+	    gdev->cfg.cmd_read > 0xff || !gdev->cfg.vdd_min_uv ||
 	    gdev->cfg.vdd_min_uv > gdev->cfg.vdd_max_uv)
 		return -EINVAL;
 
