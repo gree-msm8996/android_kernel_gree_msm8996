@@ -84,3 +84,4 @@ obj-$(CONFIG_INPUT_STMVL53L0)                 += vl53L0/
 obj-$(CONFIG_HALL_SWITCH)				+= hall_switch.o
 obj-$(CONFIG_INPUT_GF816M_KEYS)		+= gf816m_keys.o
 obj-$(CONFIG_RAON_REMOTE_CTRL_SOC)	+= raon_remote_ctrl.o
+obj-$(CONFIG_INPUT_GOODIX_FP_SPI)	+= goodix_fp_spi.o

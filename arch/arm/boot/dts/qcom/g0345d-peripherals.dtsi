@@ -115,20 +115,6 @@
 };
 
 &soc {
-	/* Stock goodix,gpio_pwr is TLMM GPIO 148, active low. Model it as a
-	 * fixed regulator whose enable state drives GPIO low. The fixed
-	 * regulator binding on this 4.4 tree reads the singular "gpio" cell.
-	 */
-	g0345d_fp_vreg: regulator-fp-vdd {
-		compatible = "regulator-fixed";
-		regulator-name = "fp_vdd";
-		regulator-min-microvolt = <3000000>;
-		regulator-max-microvolt = <3000000>;
-		gpio = <&tlmm 148 0>;
-		enable-active-high;
-		regulator-boot-on;
-	};
-
 	/* BLSP1 QUP5 SPI controller at 0x7579000 carries the Goodix
 	 * fingerprint sensor. Stock runs the child at 1 MHz and leaves BAM
 	 * disabled; the 4.4 QUP driver needs the BLSP1 AHB/QUP5 app clocks.
@@ -157,15 +143,18 @@
 		status = "ok";
 
 		goodix_touchfinger@0 {
-			compatible = "goodix,gf";
+			compatible = "goodix,fingerprint";
 			reg = <0x0>;
 			spi-max-frequency = <1000000>;
-			vdd-supply = <&g0345d_fp_vreg>;
+			clocks = <&clock_gcc clk_gcc_blsp1_ahb_clk>,
+				 <&clock_gcc clk_gcc_blsp1_qup5_spi_apps_clk>;
+			clock-names = "iface_clk", "core_clk";
 			pinctrl-names = "pmx_fp_active", "pmx_fp_suspend";
 			pinctrl-0 = <&g0345d_fp_active>;
 			pinctrl-1 = <&g0345d_fp_suspend>;
-			goodix,spi_irq_gpio = <&tlmm 121 0x2008>;
-			goodix,spi_reset_gpio = <&tlmm 51 0x00>;
+			goodix,gpio_irq = <&tlmm 121 0x01>;
+			goodix,gpio_reset = <&tlmm 51 0x00>;
+			goodix,gpio_pwr = <&tlmm 148 0x01>;
 		};
 	};
 };

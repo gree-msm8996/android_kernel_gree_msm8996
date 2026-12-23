@@ -873,3 +873,10 @@ config INPUT_GF816M_KEYS
 	  module will be called gf816m_keys.
 
 endif
+
+config INPUT_GOODIX_FP_SPI
+	tristate "Goodix fingerprint G-ABI interface (Gree G0345D)"
+	depends on SPI && OF && FB
+	help
+	  Provides the G0345D stock /dev/goodix_fp ioctl ABI used by the
+	  QSEE Goodix TA userspace stack.
