@@ -5,7 +5,7 @@
 # MDSS/DSI panel) is modified.  Symbols are defined in ../Kconfig.
 
 obj-$(CONFIG_G0245D_TOUCHSCREEN_FT8716)   += focaltech_core.o
-obj-$(CONFIG_G0245D_FINGERPRINT_GF816M)   += gf_spi.o
+obj-$(CONFIG_GREE_FINGERPRINT)              += gf_spi.o
 obj-$(CONFIG_G0245D_TUSB320)               += tusb320.o
 obj-$(CONFIG_G0245D_RAON_REMOTE_CTRL)      += remote_ctrl.o
 obj-$(CONFIG_G0245D_LDO_MOTOR)             += ldo_motor.o
