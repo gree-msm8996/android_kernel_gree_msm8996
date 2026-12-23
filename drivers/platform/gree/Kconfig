@@ -15,6 +15,7 @@ config MACH_GREE_G0245D
 	bool "G0245D board"
 	depends on ARCH_MSM8996
 	select MACH_GREE
+	select GREE_FINGERPRINT
 	help
 	  Support for the Gree G0245D: MSM8996 v3 + PMI8996 MTP with a
 	  single-DSI FT8716 1080p video panel. Selects the G0245D DTB and
@@ -61,13 +62,23 @@ config G0245D_TOUCHSCREEN_FT8716
 	  FocalTech FT8716 touch controller on i2c-12 address 0x38.
 	  Matches DT compatible "focaltech,fts". Pointer reporting only.
 
-config G0245D_FINGERPRINT_GF816M
-	bool "Goodix GF816M fingerprint sensor (Gree G0245D)"
+config GREE_FINGERPRINT
+	bool "Generic Goodix fingerprint sensor"
 	depends on SPI_MASTER && GPIOLIB && INPUT && OF
 	default n
 	help
-	  Goodix GF816M on the G0245D SPI bus. Registers /dev/goodix_fp
-	  (major 154) with the vendor gf ioctl ABI.
+	  Build the DT-driven Goodix fingerprint transport. Hardware registers,
+	  timings, GPIOs, voltage limits, key mapping and SPI speeds are read from
+	  the compatible device-tree node, so this option is reusable across Gree
+	  models and sensor variants.
+
+config G0245D_FINGERPRINT_GF816M
+	bool "G0245D GF816M fingerprint profile"
+	depends on GREE_FINGERPRINT
+	default y if MACH_GREE_G0245D
+	help
+	  Compatibility profile symbol for existing G0245D defconfigs. The actual
+	  hardware parameters are supplied by the G0245D device tree.
 
 config G0245D_TUSB320
 	bool "TI TUSB320 Type-C controller (Gree G0245D)"
