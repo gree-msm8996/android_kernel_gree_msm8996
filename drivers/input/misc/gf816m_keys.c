@@ -345,10 +345,23 @@ static irqreturn_t gf_irq(int irq, void *data)
 	 * while capture is in state 2. BACK and MENU stay with the kernel,
 	 * including while the chip is left in image mode after cancel.
 	 */
-	if (gf_async && gf_mode_is_capture(mode)) {
-		if ((status & (GF_STA_READY | GF_STA_IMAGE)) ==
-		    (GF_STA_READY | GF_STA_IMAGE) ||
-		    (status & GF_STA_HOME_MASK)) {
+	if (gf_async) {
+		if (gf_mode_is_capture(mode)) {
+			if ((status & (GF_STA_READY | GF_STA_IMAGE)) ==
+			    (GF_STA_READY | GF_STA_IMAGE) ||
+			    (status & GF_STA_HOME_MASK)) {
+				wake_user = true;
+				image_irq = true;
+			} else {
+				gf_report_status(gf, status);
+				gf_write_byte(gf, GF_REG_STATUS, 0);
+			}
+		} else if (status & GF_STA_HOME_MASK) {
+			/* Calibration waits on SIGIO while the chip is in key
+			 * mode. Keep these HOME statuses SIGIO-only; sending
+			 * "irq" over netlink lets KeyProcessThread grab the
+			 * device in state 2 and blocks the later mode change.
+			 */
 			wake_user = true;
 			image_irq = true;
 		} else {
@@ -358,11 +371,9 @@ static irqreturn_t gf_irq(int irq, void *data)
 		goto out;
 	}
 
-	if (gf_async || (gf_mode_is_capture(mode) && gf_nl_pid)) {
+	if (gf_mode_is_capture(mode) && gf_nl_pid) {
 		wake_user = true;
-		image_irq = gf_async && (status & GF_STA_IMAGE);
-		if (!image_irq && mode == GF_MODE_KEY)
-			gf_report_status(gf, status);
+		image_irq = false;
 		goto out;
 	}
 
