@@ -145,6 +145,11 @@
 			goodix,spi-speed-read = <4000000>;
 			goodix,spi-speed-write = <2000000>;
 			goodix,spi-speed-transfer = <1000000>;
+			goodix,spi-mode = <0>;
+			goodix,spi-bits-per-word = <8>;
+			goodix,spi-delay-us = <5>;
+			goodix,cmd-write = <0xf0>;
+			goodix,cmd-read = <0xf1>;
 			goodix,reg-irq-status = <0x8140>;
 			goodix,reg-fifo = <0x8141>;
 			goodix,reg-mode = <0x8043>;
