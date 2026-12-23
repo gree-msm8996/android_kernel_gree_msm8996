@@ -21,7 +21,7 @@
 #include <linux/batterydata-lib.h>
 #include <linux/power_supply.h>
 
-#define SUPPORT_LENUK_BATTERY_ID_ALGO
+/* SUPPORT_LENUK_BATTERY_ID_ALGO disabled: Gree batteries use 200/300 kohm IDs */
 
 static int of_batterydata_read_lut(const struct device_node *np,
 			int max_cols, int max_rows, int *ncols, int *nrows,
