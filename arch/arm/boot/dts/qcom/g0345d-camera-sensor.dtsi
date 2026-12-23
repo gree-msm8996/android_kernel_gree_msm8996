@@ -233,6 +233,7 @@
 		reg = <0>;
 		compatible = "qcom,ois";
 		qcom,cci-master = <0>;
+		qcom,ois-skip-fw-dl;
 	};
 
 	actuator1: qcom,actuator@1 {
@@ -377,7 +378,7 @@
 		qcom,mount-angle = <90>;
 		qcom,led-flash-src = <&led_flash0>;
 		qcom,actuator-src = <&actuator0>;
-		/* qcom,ois-src omitted until the OIS CCI init path is fixed */
+		qcom,ois-src = <&ois0>;
 		qcom,eeprom-src = <&eeprom0>;
 		cam_vdig-supply = <&pm8994_l27>;
 		cam_vio-supply = <&pm8994_lvs1>;

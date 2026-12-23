@@ -419,15 +419,21 @@ static int msm_ois_init(struct msm_ois_ctrl_t *o_ctrl)
 
 	if (!g_i2c_ctrl) {
 		g_i2c_ctrl = o_ctrl;
-		o_ctrl->work_queue =
-			alloc_workqueue("ois_fw_dl", WQ_HIGHPRI|WQ_UNBOUND, 0);
-		if (!o_ctrl->work_queue) {
-			pr_err("Can not register workqueue\n");
-			rc = -ENOMEM;
-			goto error_alloc_workqueue;
+		if (of_property_read_bool(o_ctrl->pdev->dev.of_node,
+				"qcom,ois-skip-fw-dl"))
+			pr_info("OIS: firmware download handled by userspace\n");
+		else {
+			o_ctrl->work_queue =
+				alloc_workqueue("ois_fw_dl",
+					WQ_HIGHPRI|WQ_UNBOUND, 0);
+			if (!o_ctrl->work_queue) {
+				pr_err("Can not register workqueue\n");
+				rc = -ENOMEM;
+				goto error_alloc_workqueue;
+			}
+			INIT_WORK(&o_ctrl->work, msm_ois_fw_dl);
+			queue_work(o_ctrl->work_queue, &o_ctrl->work);
 		}
-		INIT_WORK(&o_ctrl->work, msm_ois_fw_dl);
-		queue_work(o_ctrl->work_queue, &o_ctrl->work);
 	}
 
 error_alloc_workqueue:
@@ -450,7 +456,7 @@ static int32_t msm_ois_control(struct msm_ois_ctrl_t *o_ctrl,
 		cci_client->retries = 3;
 		cci_client->id_map = 0;
 		cci_client->cci_i2c_master = o_ctrl->cci_master;
-		cci_client->i2c_freq_mode = set_info->ois_params.i2c_freq_mode;
+		cci_client->i2c_freq_mode = I2C_FAST_MODE;
 	} else {
 		o_ctrl->i2c_client.client->addr =
 			set_info->ois_params.i2c_addr;
@@ -502,7 +508,6 @@ static int32_t msm_ois_config(struct msm_ois_ctrl_t *o_ctrl,
 	int32_t rc = 0;
 	mutex_lock(o_ctrl->ois_mutex);
 	CDBG("Enter\n");
-	CDBG("%s type %d\n", __func__, cdata->cfgtype);
 	switch (cdata->cfgtype) {
 	case CFG_OIS_INIT:
 		rc = msm_ois_init(o_ctrl);
