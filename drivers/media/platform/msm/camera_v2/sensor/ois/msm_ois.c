@@ -301,37 +301,33 @@ static int32_t msm_ois_power_down(struct msm_ois_ctrl_t *o_ctrl)
 			return rc;
 		}
 
-		for (gpio = SENSOR_GPIO_AF_PWDM; gpio < SENSOR_GPIO_MAX;
-			gpio++) {
-			if (o_ctrl->gconf &&
-				o_ctrl->gconf->gpio_num_info &&
-				o_ctrl->gconf->
-					gpio_num_info->valid[gpio] == 1) {
-				gpio_set_value_cansleep(
-					o_ctrl->gconf->gpio_num_info
-						->gpio_num[gpio],
-					GPIOF_OUT_INIT_LOW);
-
-				/* Keep the devm-managed pinctrl handle for the
-				 * next power up instead of releasing it here.
-				 */
-				if (o_ctrl->cam_pinctrl_status) {
-					rc = pinctrl_select_state(
-						o_ctrl->pinctrl_info.pinctrl,
-						o_ctrl->pinctrl_info.
-							gpio_state_suspend);
-					if (rc < 0)
-						pr_err("ERR:%s:%d cannot set pin to suspend state: %d",
-							__func__, __LINE__, rc);
-				}
-				rc = msm_camera_request_gpio_table(
-					o_ctrl->gconf->cam_gpio_req_tbl,
-					o_ctrl->gconf->cam_gpio_req_tbl_size,
-					0);
-				if (rc < 0)
-					pr_err("ERR:%s:Failed in selecting state in ois power down: %d\n",
-						__func__, rc);
+		if (o_ctrl->gconf && o_ctrl->gconf->gpio_num_info) {
+			for (gpio = SENSOR_GPIO_AF_PWDM; gpio < SENSOR_GPIO_MAX;
+				gpio++) {
+				if (o_ctrl->gconf->gpio_num_info->valid[gpio] == 1)
+					gpio_set_value_cansleep(
+						o_ctrl->gconf->gpio_num_info
+							->gpio_num[gpio],
+						GPIOF_OUT_INIT_LOW);
 			}
+
+			/* Keep the devm-managed pinctrl handle for the
+			 * next power up instead of releasing it here.
+			 */
+			if (o_ctrl->cam_pinctrl_status) {
+				rc = pinctrl_select_state(
+					o_ctrl->pinctrl_info.pinctrl,
+					o_ctrl->pinctrl_info.gpio_state_suspend);
+				if (rc < 0)
+					pr_err("ERR:%s:%d cannot set pin to suspend state: %d",
+						__func__, __LINE__, rc);
+			}
+			rc = msm_camera_request_gpio_table(
+				o_ctrl->gconf->cam_gpio_req_tbl,
+				o_ctrl->gconf->cam_gpio_req_tbl_size, 0);
+			if (rc < 0)
+				pr_err("ERR:%s:Failed in selecting state in ois power down: %d\n",
+					__func__, rc);
 		}
 
 		o_ctrl->i2c_tbl_index = 0;
@@ -747,30 +743,30 @@ static int32_t msm_ois_power_up(struct msm_ois_ctrl_t *o_ctrl)
 		return rc;
 	}
 
-	for (gpio = SENSOR_GPIO_AF_PWDM;
-		gpio < SENSOR_GPIO_MAX; gpio++) {
-		if (o_ctrl->gconf && o_ctrl->gconf->gpio_num_info &&
-			o_ctrl->gconf->gpio_num_info->valid[gpio] == 1) {
-			rc = msm_camera_request_gpio_table(
-				o_ctrl->gconf->cam_gpio_req_tbl,
-				o_ctrl->gconf->cam_gpio_req_tbl_size, 1);
-			if (rc < 0) {
-				pr_err("ERR:%s:Failed in selecting state for ois: %d\n",
-					__func__, rc);
-				return rc;
-			}
-			if (o_ctrl->cam_pinctrl_status) {
-				rc = pinctrl_select_state(
-					o_ctrl->pinctrl_info.pinctrl,
-					o_ctrl->pinctrl_info.gpio_state_active);
-				if (rc < 0)
-					pr_err("ERR:%s:%d cannot set pin to active state: %d",
-						__func__, __LINE__, rc);
-			}
+	if (o_ctrl->gconf && o_ctrl->gconf->gpio_num_info) {
+		rc = msm_camera_request_gpio_table(
+			o_ctrl->gconf->cam_gpio_req_tbl,
+			o_ctrl->gconf->cam_gpio_req_tbl_size, 1);
+		if (rc < 0) {
+			pr_err("ERR:%s:Failed in selecting state for ois: %d\n",
+				__func__, rc);
+			return rc;
+		}
+		if (o_ctrl->cam_pinctrl_status) {
+			rc = pinctrl_select_state(
+				o_ctrl->pinctrl_info.pinctrl,
+				o_ctrl->pinctrl_info.gpio_state_active);
+			if (rc < 0)
+				pr_err("ERR:%s:%d cannot set pin to active state: %d",
+					__func__, __LINE__, rc);
+		}
 
-			gpio_set_value_cansleep(
-				o_ctrl->gconf->gpio_num_info->gpio_num[gpio],
-				1);
+		for (gpio = SENSOR_GPIO_AF_PWDM; gpio < SENSOR_GPIO_MAX;
+			gpio++) {
+			if (o_ctrl->gconf->gpio_num_info->valid[gpio] == 1)
+				gpio_set_value_cansleep(
+					o_ctrl->gconf->gpio_num_info->gpio_num[gpio],
+					1);
 		}
 	}
 

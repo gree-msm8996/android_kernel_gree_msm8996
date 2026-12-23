@@ -1257,39 +1257,35 @@ static int32_t msm_actuator_power_down(struct msm_actuator_ctrl_t *a_ctrl)
 			return rc;
 		}
 
-		for (gpio = SENSOR_GPIO_AF_PWDM;
-			gpio < SENSOR_GPIO_MAX; gpio++) {
-			if (a_ctrl->gconf &&
-				a_ctrl->gconf->gpio_num_info &&
-				a_ctrl->gconf->gpio_num_info->
-					valid[gpio] == 1) {
-
-				gpio_set_value_cansleep(
-					a_ctrl->gconf->gpio_num_info->
-						gpio_num[gpio],
-					GPIOF_OUT_INIT_LOW);
-
-				/* Keep the devm-managed pinctrl handle and
-				 * cam_pinctrl_status across power cycles so the
-				 * next power up can select the active pinmux.
-				 */
-				if (a_ctrl->cam_pinctrl_status) {
-					rc = pinctrl_select_state(
-						a_ctrl->pinctrl_info.pinctrl,
-						a_ctrl->pinctrl_info.
-							gpio_state_suspend);
-					if (rc < 0)
-						pr_err("ERR:%s:%d cannot set pin to suspend state: %d",
-							__func__, __LINE__, rc);
-				}
-				rc = msm_camera_request_gpio_table(
-					a_ctrl->gconf->cam_gpio_req_tbl,
-					a_ctrl->gconf->cam_gpio_req_tbl_size,
-					0);
-				if (rc < 0)
-					pr_err("ERR:%s:Failed in selecting state in actuator power down: %d\n",
-						__func__, rc);
+		if (a_ctrl->gconf && a_ctrl->gconf->gpio_num_info) {
+			for (gpio = SENSOR_GPIO_AF_PWDM;
+				gpio < SENSOR_GPIO_MAX; gpio++) {
+				if (a_ctrl->gconf->gpio_num_info->
+						valid[gpio] == 1)
+					gpio_set_value_cansleep(
+						a_ctrl->gconf->gpio_num_info->
+							gpio_num[gpio],
+						GPIOF_OUT_INIT_LOW);
 			}
+
+			/* Keep the devm-managed pinctrl handle and
+			 * cam_pinctrl_status across power cycles so the
+			 * next power up can select the active pinmux.
+			 */
+			if (a_ctrl->cam_pinctrl_status) {
+				rc = pinctrl_select_state(
+					a_ctrl->pinctrl_info.pinctrl,
+					a_ctrl->pinctrl_info.gpio_state_suspend);
+				if (rc < 0)
+					pr_err("ERR:%s:%d cannot set pin to suspend state: %d",
+						__func__, __LINE__, rc);
+			}
+			rc = msm_camera_request_gpio_table(
+				a_ctrl->gconf->cam_gpio_req_tbl,
+				a_ctrl->gconf->cam_gpio_req_tbl_size, 0);
+			if (rc < 0)
+				pr_err("ERR:%s:Failed in selecting state in actuator power down: %d\n",
+					__func__, rc);
 		}
 
 		kfree(a_ctrl->step_position_table);
@@ -1921,30 +1917,29 @@ static int32_t msm_actuator_power_up(struct msm_actuator_ctrl_t *a_ctrl)
 		return rc;
 	}
 
-	for (gpio = SENSOR_GPIO_AF_PWDM; gpio < SENSOR_GPIO_MAX; gpio++) {
-		if (a_ctrl->gconf &&
-			a_ctrl->gconf->gpio_num_info &&
-			a_ctrl->gconf->gpio_num_info->valid[gpio] == 1) {
-			rc = msm_camera_request_gpio_table(
-				a_ctrl->gconf->cam_gpio_req_tbl,
-				a_ctrl->gconf->cam_gpio_req_tbl_size, 1);
-			if (rc < 0) {
-				pr_err("ERR:%s:Failed in selecting state for actuator: %d\n",
-					__func__, rc);
-				return rc;
-			}
-			if (a_ctrl->cam_pinctrl_status) {
-				rc = pinctrl_select_state(
-					a_ctrl->pinctrl_info.pinctrl,
-					a_ctrl->pinctrl_info.gpio_state_active);
-				if (rc < 0)
-					pr_err("ERR:%s:%d cannot set pin to active state: %d",
-						__func__, __LINE__, rc);
-			}
+	if (a_ctrl->gconf && a_ctrl->gconf->gpio_num_info) {
+		rc = msm_camera_request_gpio_table(
+			a_ctrl->gconf->cam_gpio_req_tbl,
+			a_ctrl->gconf->cam_gpio_req_tbl_size, 1);
+		if (rc < 0) {
+			pr_err("ERR:%s:Failed in selecting state for actuator: %d\n",
+				__func__, rc);
+			return rc;
+		}
+		if (a_ctrl->cam_pinctrl_status) {
+			rc = pinctrl_select_state(
+				a_ctrl->pinctrl_info.pinctrl,
+				a_ctrl->pinctrl_info.gpio_state_active);
+			if (rc < 0)
+				pr_err("ERR:%s:%d cannot set pin to active state: %d",
+					__func__, __LINE__, rc);
+		}
 
-			gpio_set_value_cansleep(
-				a_ctrl->gconf->gpio_num_info->gpio_num[gpio],
-				1);
+		for (gpio = SENSOR_GPIO_AF_PWDM; gpio < SENSOR_GPIO_MAX; gpio++) {
+			if (a_ctrl->gconf->gpio_num_info->valid[gpio] == 1)
+				gpio_set_value_cansleep(
+					a_ctrl->gconf->gpio_num_info->gpio_num[gpio],
+					1);
 		}
 	}
 
