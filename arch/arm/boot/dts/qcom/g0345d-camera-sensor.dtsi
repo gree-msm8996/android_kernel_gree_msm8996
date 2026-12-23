@@ -376,7 +376,7 @@
 		qcom,csid-sd-index = <2>;
 		qcom,mount-angle = <90>;
 		qcom,led-flash-src = <&led_flash0>;
-		/* qcom,actuator-src omitted to isolate CCI hang */
+		qcom,actuator-src = <&actuator0>;
 		/* qcom,ois-src omitted until the OIS CCI init path is fixed */
 		qcom,eeprom-src = <&eeprom0>;
 		cam_vdig-supply = <&pm8994_l27>;
