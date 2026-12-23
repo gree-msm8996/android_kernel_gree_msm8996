@@ -1269,6 +1269,10 @@ static int32_t msm_actuator_power_down(struct msm_actuator_ctrl_t *a_ctrl)
 						gpio_num[gpio],
 					GPIOF_OUT_INIT_LOW);
 
+				/* Keep the devm-managed pinctrl handle and
+				 * cam_pinctrl_status across power cycles so the
+				 * next power up can select the active pinmux.
+				 */
 				if (a_ctrl->cam_pinctrl_status) {
 					rc = pinctrl_select_state(
 						a_ctrl->pinctrl_info.pinctrl,
@@ -1277,11 +1281,7 @@ static int32_t msm_actuator_power_down(struct msm_actuator_ctrl_t *a_ctrl)
 					if (rc < 0)
 						pr_err("ERR:%s:%d cannot set pin to suspend state: %d",
 							__func__, __LINE__, rc);
-
-					devm_pinctrl_put(
-						a_ctrl->pinctrl_info.pinctrl);
 				}
-				a_ctrl->cam_pinctrl_status = 0;
 				rc = msm_camera_request_gpio_table(
 					a_ctrl->gconf->cam_gpio_req_tbl,
 					a_ctrl->gconf->cam_gpio_req_tbl_size,

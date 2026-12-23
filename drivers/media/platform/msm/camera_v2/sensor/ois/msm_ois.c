@@ -312,6 +312,9 @@ static int32_t msm_ois_power_down(struct msm_ois_ctrl_t *o_ctrl)
 						->gpio_num[gpio],
 					GPIOF_OUT_INIT_LOW);
 
+				/* Keep the devm-managed pinctrl handle for the
+				 * next power up instead of releasing it here.
+				 */
 				if (o_ctrl->cam_pinctrl_status) {
 					rc = pinctrl_select_state(
 						o_ctrl->pinctrl_info.pinctrl,
@@ -320,10 +323,7 @@ static int32_t msm_ois_power_down(struct msm_ois_ctrl_t *o_ctrl)
 					if (rc < 0)
 						pr_err("ERR:%s:%d cannot set pin to suspend state: %d",
 							__func__, __LINE__, rc);
-					devm_pinctrl_put(
-						o_ctrl->pinctrl_info.pinctrl);
 				}
-				o_ctrl->cam_pinctrl_status = 0;
 				rc = msm_camera_request_gpio_table(
 					o_ctrl->gconf->cam_gpio_req_tbl,
 					o_ctrl->gconf->cam_gpio_req_tbl_size,
