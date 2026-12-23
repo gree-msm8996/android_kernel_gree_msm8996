@@ -1051,7 +1051,7 @@ static int gf_probe(struct spi_device *spi)
 	gdev->notifier.notifier_call = gf_fb_notifier;
 	fb_register_client(&gdev->notifier);
 
-	/* IRQF_TRIGGER_RISING | IRQF_ONESHOT == stock's 0x2001. */
+	/* The profile supplies the trigger. ONESHOT is required by this threaded IRQ. */
 	ret = request_threaded_irq(gdev->irq, NULL, gf_irq,
 				   gdev->cfg.irq_flags | IRQF_ONESHOT,
 				   "goodix_fp", gdev);
