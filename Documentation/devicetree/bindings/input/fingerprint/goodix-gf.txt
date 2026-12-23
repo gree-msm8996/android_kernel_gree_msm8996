@@ -1,0 +1,56 @@
+Goodix GF-family fingerprint sensor
+
+The Goodix GF transport is selected by a compatible string and takes all
+board- and sensor-specific values from the device-tree node.  This keeps the
+driver usable by multiple machines and sensor revisions without recompiling
+hardware constants into the driver.
+
+Required properties:
+- compatible: "goodix,gf" or a more specific Goodix GF-family compatible
+- reg: SPI chip select
+- spi-max-frequency: standard SPI limit
+- irq-gpios: sensor interrupt GPIO
+- reset-gpios: sensor reset GPIO
+- vdd-supply: sensor supply
+- pinctrl-names, pinctrl-0, pinctrl-1: active and suspend states
+- goodix,buffer-size: maximum frame size in bytes
+- goodix,spi-max-speed: driver SPI ceiling in Hz
+- goodix,spi-speed-probe/read/write/transfer: operation speeds in Hz
+- goodix,spi-mode: SPI mode number
+- goodix,spi-bits-per-word: SPI word width
+- goodix,spi-delay-us: delay between SPI phases in microseconds
+- goodix,cmd-write, goodix,cmd-read: sensor transport command bytes
+- goodix,reg-irq-status, goodix,reg-fifo, goodix,reg-mode:
+  sensor register addresses used by the transport
+- goodix,reg-chip-id, goodix,reg-version: identification register addresses
+- goodix,chip-id: expected chip ID byte
+- goodix,version-length: number of version bytes to read
+- goodix,reset-high-us, goodix,reset-low-us, goodix,reset-settle-us:
+  reset timing values
+- goodix,probe-delay-ms: delay after reset before identification
+- goodix,vdd-min-microvolt, goodix,vdd-max-microvolt: supply range
+- goodix,irq-flags: IRQ trigger flags
+- goodix,keycodes: four Linux input key codes in home, menu, back, power order
+- goodix,key-home-mask, goodix,key-home-shift
+- goodix,key-back-mask, goodix,key-back-shift
+- goodix,key-menu-mask, goodix,key-menu-shift
+- goodix,key-irq-mask, goodix,key-clear-mask
+- goodix,nav-mode, goodix,image-mode: sensor mode values
+- goodix,input-name: Linux input device name
+
+Legacy GPIO property names 'goodix,spi_irq_gpio' and
+'goodix,spi_reset_gpio' remain accepted for older device trees.
+
+Example:
+	goodix_touchfinger@0 {
+		compatible = "goodix,gf816m", "goodix,gf";
+		reg = <0>;
+		spi-max-frequency = <16000000>;
+		vdd-supply = <&pm8994_l19>;
+		irq-gpios = <&tlmm 121 0x2008>;
+		reset-gpios = <&tlmm 51 0>;
+		pinctrl-names = "active", "suspend";
+		pinctrl-0 = <&fp_active>;
+		pinctrl-1 = <&fp_suspend>;
+		/* profile-specific goodix,* values follow */
+	};

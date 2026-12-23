@@ -128,15 +128,54 @@
 		status = "ok";
 
 		goodix_touchfinger@0 {
-			compatible = "goodix,gf";
+			compatible = "goodix,gf816m", "goodix,gf";
 			reg = <0x00>;
 			spi-max-frequency = <16000000>;
 			vdd-supply = <&pm8994_l19>;
 			pinctrl-names = "pmx_fp_active", "pmx_fp_suspend";
 			pinctrl-0 = <&g0245d_fp_active>;
 			pinctrl-1 = <&g0245d_fp_suspend>;
-			goodix,spi_irq_gpio = <&tlmm 121 0x2008>;
-			goodix,spi_reset_gpio = <&tlmm 51 0x00>;
+			irq-gpios = <&tlmm 121 0x2008>;
+			reset-gpios = <&tlmm 51 0x00>;
+			/* All sensor-specific values are DT data so another board can use
+			 * the same driver with a different profile. */
+			goodix,buffer-size = <16424>;
+			goodix,spi-max-speed = <8000000>;
+			goodix,spi-speed-probe = <1000000>;
+			goodix,spi-speed-read = <4000000>;
+			goodix,spi-speed-write = <2000000>;
+			goodix,spi-speed-transfer = <1000000>;
+			goodix,spi-mode = <0>;
+			goodix,spi-bits-per-word = <8>;
+			goodix,spi-delay-us = <5>;
+			goodix,cmd-write = <0xf0>;
+			goodix,cmd-read = <0xf1>;
+			goodix,reg-irq-status = <0x8140>;
+			goodix,reg-fifo = <0x8141>;
+			goodix,reg-mode = <0x8043>;
+			goodix,reg-chip-id = <0x41e4>;
+			goodix,reg-version = <0x8000>;
+			goodix,chip-id = <0xbe>;
+			goodix,version-length = <16>;
+			goodix,reset-high-us = <5000>;
+			goodix,reset-low-us = <16000>;
+			goodix,reset-settle-us = <70000>;
+			goodix,probe-delay-ms = <300>;
+			goodix,vdd-min-microvolt = <2800000>;
+			goodix,vdd-max-microvolt = <3300000>;
+			goodix,irq-flags = <0x2001>;
+			goodix,keycodes = <102 139 158 116>;
+			goodix,key-home-mask = <0x20>;
+			goodix,key-home-shift = <4>;
+			goodix,key-back-mask = <0x08>;
+			goodix,key-back-shift = <2>;
+			goodix,key-menu-mask = <0x02>;
+			goodix,key-menu-shift = <0>;
+			goodix,key-irq-mask = <0x2a>;
+			goodix,key-clear-mask = <0xf0>;
+			goodix,nav-mode = <1>;
+			goodix,image-mode = <0>;
+			goodix,input-name = "tiny4412-key";
 		};
 	};
 
