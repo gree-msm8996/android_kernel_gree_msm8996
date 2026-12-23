@@ -125,6 +125,7 @@
 		regulator-min-microvolt = <3000000>;
 		regulator-max-microvolt = <3000000>;
 		gpio = <&tlmm 148 0>;
+		enable-active-high;
 		regulator-boot-on;
 	};
 
@@ -250,7 +251,7 @@
 				pins = "gpio148";
 				drive-strength = <2>;
 				bias-disable;
-				output-low;
+				output-high;
 			};
 			reset_config {
 				pins = "gpio51";
