@@ -25,10 +25,13 @@
 
 &mdss_dsi0 {
 	qcom,dsi-pref-prim-pan = <&dsi_g0345d_ft8716_1080p_2160_video>;
+	/* Stock 3.18 drives TLMM GPIO93 high as bklt_enable for DCS panels. */
+	qcom,platform-bklight-en-gpio = <&tlmm 93 0>;
 };
 
 &mdss_dsi1 {
 	qcom,dsi-pref-prim-pan = <&dsi_g0345d_ft8716_1080p_2160_video>;
+	qcom,platform-bklight-en-gpio = <&tlmm 93 0>;
 };
 
 /* Panel and touch share PM8994 L14/L22. Reduce L14's disable load so the

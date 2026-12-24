@@ -251,6 +251,7 @@ static void mdss_dsi_panel_bklt_dcs(struct mdss_dsi_ctrl_pdata *ctrl, int level)
 {
 	struct dcs_cmd_req cmdreq;
 	struct mdss_panel_info *pinfo;
+	u32 dbv = level;
 
 	pinfo = &(ctrl->panel_data.panel_info);
 	if (pinfo->dcs_cmd_by_left) {
@@ -258,9 +259,18 @@ static void mdss_dsi_panel_bklt_dcs(struct mdss_dsi_ctrl_pdata *ctrl, int level)
 			return;
 	}
 
-	pr_debug("%s: level=%d\n", __func__, level);
+	/*
+	 * Some DCS panels (G0345D FT8716) jump back to full brightness when
+	 * DBV is driven below their minimum usable value (observed with DBV
+	 * 1 and 2).  Keep level 0 as backlight off; clamp everything else to
+	 * the DT-provided minimum DBV.
+	 */
+	if (pinfo->bl_dcs_dbv_min && dbv && dbv < pinfo->bl_dcs_dbv_min)
+		dbv = pinfo->bl_dcs_dbv_min;
 
-	led_pwm1[1] = (unsigned char)level;
+	pr_debug("%s: level=%d dbv=%u\n", __func__, level, dbv);
+
+	led_pwm1[1] = (unsigned char)dbv;
 
 	memset(&cmdreq, 0, sizeof(cmdreq));
 	cmdreq.cmds = &backlight_cmd;
@@ -2508,8 +2518,15 @@ int mdss_panel_parse_bl_settings(struct device_node *np,
 			else
 				ctrl_pdata->bklt_dcs_op_mode = DSI_LP_MODE;
 
-			pr_debug("%s: Configured DCS_CMD bklt ctrl\n",
-								__func__);
+			rc = of_property_read_u32(np,
+				"qcom,mdss-dsi-bl-dcs-dbv-min",
+				&ctrl_pdata->panel_data.panel_info.bl_dcs_dbv_min);
+			if (rc)
+				ctrl_pdata->panel_data.panel_info.bl_dcs_dbv_min = 0;
+
+			pr_debug("%s: Configured DCS_CMD bklt ctrl (dbv min %u)\n",
+				__func__,
+				ctrl_pdata->panel_data.panel_info.bl_dcs_dbv_min);
 		}
 	}
 	return 0;

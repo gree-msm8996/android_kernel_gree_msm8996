@@ -58,10 +58,16 @@
                 qcom,mdss-dsi-reset-sequence = <0x1 0x3 0x0 0xC 0x1 0xA>;
                 qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
                 qcom,mdss-dsi-bl-pmic-pwm-frequency = <0x32>;
+                /*
+                 * Low DCS DBV values make the FT8716 jump back to full
+                 * brightness.  DBV 5 is the lowest value observed to dim
+                 * normally on this panel (4 jumps bright), so clamp low
+                 * brightness levels to DBV 5 without shifting the rest.
+                 */
+                qcom,mdss-dsi-bl-dcs-dbv-min = <0x5>;
                 qcom,mdss-dsi-panel-timings-phy-v2 = <0x241F0809 0x50304A0 0x241F0809 0x50304A0 0x241F0809 0x50304A0 0x241F0809 0x50304A0 0x241B0809 0x50304A0>;
             	qcom,panel-supply-entries = <&dsi_panel_pwr_supply>;
             	qcom,platform-reset-gpio = <&tlmm 8 0>;
-            	qcom,platform-bklight-en-gpio = <&pm8994_gpios 14 0>;
             };
 
             dsi_g0345d_xinli_1080p_2160_video: qcom,mdss_dsi_xinli_8080p_video {
@@ -112,9 +118,15 @@
                 qcom,mdss-dsi-reset-sequence = <0x0 0x14 0x0 0x64 0x1 0x14>;
                 qcom,mdss-dsi-bl-pmic-control-type = "bl_ctrl_dcs";
                 qcom,mdss-dsi-bl-pmic-pwm-frequency = <0x32>;
+                /*
+                 * Low DCS DBV values make the FT8716 jump back to full
+                 * brightness.  DBV 5 is the lowest value observed to dim
+                 * normally on this panel (4 jumps bright), so clamp low
+                 * brightness levels to DBV 5 without shifting the rest.
+                 */
+                qcom,mdss-dsi-bl-dcs-dbv-min = <0x5>;
                 qcom,mdss-dsi-panel-timings-phy-v2 = <0x2520090A 0x60304A0 0x2520090A 0x60304A0 0x2520090A 0x60304A0 0x2520090A 0x60304A0 0x251F080A 0x60304A0>;
             	qcom,panel-supply-entries = <&dsi_panel_pwr_supply>;
             	qcom,platform-reset-gpio = <&tlmm 8 0>;
-            	qcom,platform-bklight-en-gpio = <&pm8994_gpios 14 0>;
             };
 };

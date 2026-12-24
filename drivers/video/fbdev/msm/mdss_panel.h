@@ -794,6 +794,8 @@ struct mdss_panel_info {
 	u32 brightness_max;
 	u32 bl_max;
 	u32 bl_min;
+	/* Optional DCS DBV mapping quirk for panels with a bad low DBV range */
+	u32 bl_dcs_dbv_min;
 	u32 fb_num;
 	u64 clk_rate;
 	u32 clk_min;
