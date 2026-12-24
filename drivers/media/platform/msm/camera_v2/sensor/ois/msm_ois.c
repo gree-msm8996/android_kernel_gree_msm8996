@@ -392,7 +392,7 @@ void msm_ois_shift_gain(int distance)
 {
 
 	if (!g_i2c_ctrl || g_i2c_ctrl->ois_state != OIS_OPS_ACTIVE) {
-		pr_info("ois not ready");
+		pr_debug("ois not ready");
 		return;
 	}
 	mutex_lock(g_i2c_ctrl->ois_mutex);
